@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2021",
+    "module": "commonjs",
+    "lib": ["ES2021"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "moduleResolution": "node",
+    "types": ["@wdio/globals/types", "@wdio/mocha-framework"],
+    "noEmit": true
+  },
+  "include": ["mobile/**/*.ts", "tests/mobile/**/*.ts", "wdio.conf.ts"]
+}

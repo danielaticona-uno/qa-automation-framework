@@ -1,0 +1,15 @@
+[
+  {
+    "name": "Product Defect",
+    "matchedStatuses": ["failed"],
+    "messageRegex": ".*(content-type|responseCode|API quirk).*"
+  },
+  {
+    "name": "Test/Framework Issue",
+    "matchedStatuses": ["broken"]
+  },
+  {
+    "name": "Ignored/Skipped",
+    "matchedStatuses": ["skipped"]
+  }
+]

@@ -1,0 +1,21 @@
+node_modules/
+dist/
+
+# Environment secrets — never commit real .env
+config/.env
+
+# Playwright / Allure output
+reports/allure-results/
+reports/allure-report/
+test-results/
+playwright-report/
+blob-report/
+
+# Mobile artifacts
+mobile/apps/*.apk
+*.log
+
+# OS/IDE
+.DS_Store
+.vscode/*
+!.vscode/settings.json

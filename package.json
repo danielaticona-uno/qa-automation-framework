@@ -1,0 +1,41 @@
+{
+  "name": "qa-automation-framework",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test:ui": "playwright test --project=ui",
+    "test:api": "playwright test --project=api",
+    "test:all": "playwright test",
+    "report:prepare": "node scripts/prepareAllureResults.js",
+    "report:generate": "npm run report:prepare && allure generate reports/allure-results --clean -o reports/allure-report",
+    "report:open": "allure open reports/allure-report",
+    "test:mobile": "wdio run wdio.conf.ts",
+    "typecheck": "tsc --noEmit",
+    "typecheck:mobile": "tsc -p tsconfig.mobile.json"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@types/node": "^26.1.1",
+    "@wdio/allure-reporter": "^9.30.0",
+    "@wdio/appium-service": "^9.30.0",
+    "@wdio/cli": "^9.30.0",
+    "@wdio/local-runner": "^9.30.0",
+    "@wdio/mocha-framework": "^9.30.0",
+    "@wdio/spec-reporter": "^9.29.1",
+    "ajv": "^8.20.0",
+    "allure-commandline": "^2.43.0",
+    "allure-playwright": "^3.10.2",
+    "appium": "^3.5.2",
+    "dotenv": "^17.4.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3",
+    "webdriverio": "^9.30.0"
+  }
+}

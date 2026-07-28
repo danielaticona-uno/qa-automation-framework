@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2021",
+    "module": "commonjs",
+    "lib": ["ES2021"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "moduleResolution": "node",
+    "paths": {
+      "@pages/*": ["./pages/*"],
+      "@components/*": ["./components/*"],
+      "@api/*": ["./api/*"],
+      "@mobile/*": ["./mobile/*"],
+      "@utils/*": ["./utils/*"],
+      "@helpers/*": ["./helpers/*"],
+      "@config/*": ["./config/*"],
+      "@data/*": ["./data/*"],
+      "@constants/*": ["./constants/*"]
+    },
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "exclude": ["node_modules", "dist", "reports", "mobile", "tests/mobile", "wdio.conf.ts"]
+}

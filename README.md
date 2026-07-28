@@ -1,0 +1,103 @@
+# QA Automation Framework
+
+Enterprise-style automation framework covering UI, API, and Mobile testing for
+[Automation Exercise](https://automationexercise.com), built as a learning +
+portfolio project with an emphasis on architecture and defensible design decisions.
+
+> Status: **Milestone 0 complete** (project scaffold). See `docs/` (added in
+> Milestone 8) for full architecture write-up. This README will grow milestone
+> by milestone.
+
+## Stack
+- **Language:** TypeScript
+- **UI:** Playwright
+- **API:** Playwright `APIRequestContext`
+- **Mobile:** Appium (added in Milestone 4)
+- **Reporting:** Allure
+- **CI/CD:** GitHub Actions
+
+## Folder structure
+
+| Folder | Purpose |
+|---|---|
+| `pages/` | Web Page Objects, including `pages/base/BasePage.ts` |
+| `components/` | Reusable UI component objects shared across pages (header, footer, product card, etc.) |
+| `api/` | API client wrappers and JSON schemas |
+| `mobile/` | Appium page objects and mobile-specific config |
+| `tests/ui` `tests/api` `tests/mobile` | Test specs, separated so each layer can run independently in CI |
+| `fixtures/` | Playwright custom fixtures (test setup/teardown, shared context) |
+| `data/` | Typed test data (users, products, etc.) |
+| `utils/` | Generic reusable helpers (string/date utils, waiters) |
+| `helpers/` | Higher-level helpers that combine utils + page objects for common flows |
+| `config/` | Environment configuration (`env.ts` loader + `.env.example`) |
+| `constants/` | Fixed values (timeouts, routes, messages) used across the framework |
+| `reports/` | Allure results/report output (git-ignored) |
+| `.github/workflows/` | CI/CD pipeline definitions |
+
+## Setup
+```bash
+npm install
+cp config/.env.example config/.env
+```
+
+## Running tests
+```bash
+npm run test:ui
+npm run test:api
+npm run report:generate && npm run report:open
+```
+
+## Reports (Allure)
+
+UI, API, and Mobile tests all write to the same `reports/allure-results`
+directory (see `playwright.config.ts` and `wdio.conf.ts`), so one report
+covers all three layers.
+
+```bash
+npm run report:generate   # prepares environment.properties + categories.json, then builds the HTML report
+npm run report:open       # opens it in your browser
+```
+
+The report includes:
+- **Environment tab** — which base URLs/versions were actually tested
+  (generated automatically from `config/.env` by
+  `scripts/prepareAllureResults.js`)
+- **Categories** — failures are auto-classified as "Product Defect" vs
+  "Test/Framework Issue" (see `config/allure-categories.json`), so a lead
+  skimming the report can immediately tell what needs a code fix vs what's
+  a real finding about the system under test — directly useful given the
+  real defects and behavior findings documented throughout this project
+  (see the `CHANGELOG`/`FINDING` comments in `tests/api/products.spec.ts`,
+  `tests/ui/search-product.spec.ts`, etc.)
+
+
+
+Mobile tests use **WebdriverIO + Appium**, a separate toolchain from
+Playwright (see `wdio.conf.ts`). Target app: **ApiDemos**
+(`io.appium.android.apis`) — the sample app Appium's own team maintains
+and references in its official docs.
+
+> CHANGELOG: originally targeted the "General Store" e-commerce sample
+> app, but that APK wasn't available for download. Pivoted to ApiDemos,
+> which required redesigning all 5 mobile scenarios around this app's
+> actual UI (nested lists of Android API demos, not an e-commerce flow).
+> See `mobile/pages/ListScreen.ts` for the resulting design.
+
+This CANNOT be run from a sandboxed environment — it requires:
+
+1. **Android SDK** + at least one emulator (AVD) or a real device with
+   USB debugging enabled
+2. **Java JDK** (Appium's UiAutomator2 driver requires it)
+3. **Appium driver installed**: `npx appium driver install uiautomator2`
+4. **The ApiDemos-debug.apk** downloaded and placed at the path set in
+   `config/.env` → `APK_PATH` (default `./mobile/apps/ApiDemos-debug.apk`).
+   Search Appium's official GitHub org/docs for this exact fixture — it's
+   the standard APK used across Appium's own getting-started material.
+5. An emulator/device already running before you start the tests
+
+Once set up:
+```bash
+npm run test:mobile
+```
+
+

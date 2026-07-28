@@ -1,0 +1,145 @@
+name: QA Automation Pipeline
+
+# WHY THESE TRIGGERS: run on every push (so main branch history always
+# reflects real test status) AND on pull requests (so failures are caught
+# BEFORE merge, not after). Running only on push would let broken code
+# reach main before anyone notices.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ui-tests:
+    name: UI Tests (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm' # caches ~/.npm based on package-lock.json hash — meaningfully speeds up repeat runs
+
+      - name: Install dependencies
+        run: npm ci # `ci` (not `install`) — enforces package-lock.json exactly, no silent version drift in CI
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+        # Only chromium, not all browsers: playwright.config.ts's 'ui'
+        # project only targets Desktop Chrome — installing firefox/webkit
+        # here would waste CI minutes on browsers nothing actually uses.
+
+      - name: Create .env from example
+        run: cp config/.env.example config/.env
+        # CI has no interactive setup step, and the public site under test
+        # needs no real secrets, so the checked-in example values are
+        # sufficient here — see the "Secrets" note in README for anything
+        # that DOES need a real secret in a private project.
+
+      - name: Run UI tests
+        run: npm run test:ui
+
+      - name: Upload UI Allure results
+        if: always() # upload results even when tests fail — that's the data we need to debug the failure
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-ui
+          path: reports/allure-results
+          retention-days: 14
+
+  api-tests:
+    name: API Tests (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+        # NOTE: no `playwright install` step here — the 'api' project uses
+        # Playwright's APIRequestContext (plain HTTP), which needs no
+        # browser binary at all. Installing one would be pure waste.
+
+      - name: Create .env from example
+        run: cp config/.env.example config/.env
+
+      - name: Run API tests
+        run: npm run test:api
+
+      - name: Upload API Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-api
+          path: reports/allure-results
+          retention-days: 14
+
+  generate-report:
+    name: Generate Unified Allure Report
+    runs-on: ubuntu-latest
+    needs: [ui-tests, api-tests]
+    if: always() # generate the report even if a test job failed — that's when it matters most
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download UI Allure results
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results-ui
+          path: reports/allure-results
+
+      - name: Download API Allure results
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results-api
+          path: reports/allure-results
+        # Both downloads land in the SAME directory on purpose — Allure
+        # merges results by reading every file in reports/allure-results,
+        # regardless of which job produced them, giving one unified report
+        # instead of two separate ones.
+
+      - name: Create .env from example
+        run: cp config/.env.example config/.env
+        # needed because scripts/prepareAllureResults.js reads config/.env
+        # for the Environment tab — see Milestone 5.
+
+      - name: Generate Allure report
+        run: npm run report:generate
+
+      - name: Upload Allure HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: reports/allure-report
+          retention-days: 30
+        # Longer retention than raw results: the HTML report is the
+        # human-readable deliverable people actually open; raw results are
+        # just the intermediate data.
+
+# FUTURE IMPROVEMENT (documented, not implemented — see README "Future
+# Improvements"): a mobile-tests job using
+# reactivecircus/android-emulator-runner to boot an AVD and run
+# `npm run test:mobile` in CI. Deliberately left out of this pipeline for
+# now — that action alone adds 3-5+ minutes of emulator boot time per run,
+# a real cost/benefit tradeoff for a portfolio project versus an
+# always-on production pipeline.
