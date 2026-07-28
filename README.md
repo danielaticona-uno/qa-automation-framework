@@ -4,9 +4,20 @@ Enterprise-style automation framework covering UI, API, and Mobile testing for
 [Automation Exercise](https://automationexercise.com), built as a learning +
 portfolio project with an emphasis on architecture and defensible design decisions.
 
-> Status: **Milestone 0 complete** (project scaffold). See `docs/` (added in
-> Milestone 8) for full architecture write-up. This README will grow milestone
-> by milestone.
+> Status: **Milestone 8 complete** (full documentation package). This is a
+> feature-complete portfolio project covering UI, API, and Mobile
+> automation, unified reporting, and CI/CD.
+
+## Documentation
+
+| Doc | What's in it |
+|---|---|
+| [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) | Installation + how to run UI/API/Mobile tests + real Windows/Appium issues hit and fixed |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System diagram, layer-by-layer breakdown, pattern reference table |
+| [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | Every major architectural choice, alternatives considered, and why |
+| [`docs/LESSONS_LEARNED.md`](docs/LESSONS_LEARNED.md) | Honest retrospective — what surprised us, defects found, what we'd do differently |
+| [`docs/FUTURE_IMPROVEMENTS.md`](docs/FUTURE_IMPROVEMENTS.md) | Scoped-out work and why |
+| [`docs/AI_INTEGRATION.md`](docs/AI_INTEGRATION.md) | Full log of every AI-assisted decision: what was generated, what was corrected, why, how validated |
 
 ## Stack
 - **Language:** TypeScript
@@ -72,6 +83,32 @@ The report includes:
 
 
 
+## CI/CD (GitHub Actions)
+
+`.github/workflows/ci.yml` runs on every push/PR to `main`:
+
+```
+ui-tests ────┐
+             ├──> generate-report (downloads both, builds unified Allure HTML)
+api-tests ───┘
+```
+
+- `ui-tests` and `api-tests` run **in parallel** (independent test layers,
+  no shared state)
+- `generate-report` runs even if a test job failed (`if: always()`) and
+  downloads both jobs' raw results into the same folder, so Allure merges
+  them into ONE report instead of two
+- The workflow's overall status still reflects failure if any test job
+  failed, regardless of the report job's outcome
+- Mobile is intentionally NOT part of this pipeline — see the comment at
+  the bottom of `ci.yml` for the cost/benefit reasoning (emulator boot time
+  in CI)
+
+Artifacts (raw Allure results + the final HTML report) are uploaded and
+downloadable from each workflow run in the GitHub Actions UI.
+
+## Mobile (Appium) — requires local setup
+
 Mobile tests use **WebdriverIO + Appium**, a separate toolchain from
 Playwright (see `wdio.conf.ts`). Target app: **ApiDemos**
 (`io.appium.android.apis`) — the sample app Appium's own team maintains
@@ -100,4 +137,8 @@ Once set up:
 npm run test:mobile
 ```
 
-
+⚠️ **Locators in `mobile/pages/*.ts` are NOT verified live** (built from
+this session with no emulator access) — confirm them with **Appium
+Inspector** before trusting them in CI. See the `⚠️ VERIFICATION STATUS`
+comment in each mobile page file. `PreferenceScreen.ts`'s submenu label is
+the least certain of the five — check it first.
